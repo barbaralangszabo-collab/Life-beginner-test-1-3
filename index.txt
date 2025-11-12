@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Angol Gyakorlás: Interaktív Feladatok</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Very light blue-gray background */
+        }
+        .exercise-card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* Stronger shadow */
+            transition: transform 0.2s, box-shadow 0.2s;
+            border-left: 5px solid #6366f1; /* Left border accent */
+        }
+        .exercise-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .feedback {
+            font-weight: 700;
+            padding-top: 8px;
+        }
+        .correct {
+            color: #10b981; /* Emerald green */
+        }
+        .incorrect {
+            color: #ef4444; /* Red */
+        }
+        /* Input & Select Styling */
+        select, input[type="text"] {
+            border-color: #cbd5e1;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border-width: 2px;
+            transition: border-color 0.2s;
+        }
+        select:focus, input[type="text"]:focus {
+            border-color: #6366f1; /* Indigo */
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+        }
+        /* Check Button Styling */
+        .btn-check {
+            background-color: #6366f1; /* Indigo */
+            color: white;
+            padding: 12px 28px;
+            border-radius: 9999px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-check:hover {
+            background-color: #4f46e5;
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+        }
+        .btn-check:active {
+            transform: scale(0.98);
+        }
+        /* Multiple Choice Option Styling */
+        .mc-option {
+            border-color: #d1d5db;
+            color: #4b5563;
+            background-color: #ffffff;
+            font-weight: 600;
+        }
+        .mc-option.selected {
+            background-color: #6366f1; /* Indigo Selected */
+            color: white;
+            border-color: #6366f1;
+            transform: scale(1.05);
+        }
+        .mc-option:hover:not(.selected) {
+            background-color: #eef2ff; /* Light Indigo Hover */
+            border-color: #a5b4fc;
+        }
+        /* Drag & Drop Styling */
+        .match-list-header {
+            color: #4338ca; /* Darker Indigo */
+            border-bottom: 2px solid #eef2ff;
+        }
+        .match-item {
+            cursor: grab;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            background-color: #f5f5f5; /* Light grey for items */
+            border: 1px solid #e5e7eb;
+            font-weight: 600;
+            color: #1f2937;
+        }
+        .match-item:active {
+            cursor: grabbing;
+        }
+        .match-target {
+            background-color: #ffffff;
+            border: 2px dashed #a5b4fc; /* Light Indigo dash */
+            color: #9ca3af;
+            transition: background-color 0.2s;
+        }
+        .match-target:has(> .match-item) {
+             background-color: #eef2ff; /* Light indigo when item is dropped */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-10">
+
+    <script>
+        // --- 1. DATA STRUCTURES (50 EXERCISES TOTAL) ---
+
+        const exercises = {
+            grammar: [
+                // 5 Eredeti feladat
+                { id: 'g1', type: 'mc', hu: 'Válassza ki a helyes birtokos névmást/melléknevet.', q: "My brother is eighteen. ___ name is Tom.", options: ['He\'s', 'His', 'Her', 'Their'], answer: 'His' },
+                { id: 'g2', type: 'mc', hu: 'Válassza ki a helyes birtokos szerkezetet.', q: "Where's Patrick's house? It's ___ house.", options: ['he', 'his', 'her', 'their'], answer: 'his' },
+                { id: 'g3', type: 'mc', hu: 'Válassza ki a helyes "to be" alakot.', q: "We ___ not (be) French.", options: ["aren't", "is not", "am not", "don't be"], answer: "aren't" },
+                { id: 'g4', type: 'mc', hu: 'Melyik a helyes többesszámú alak?', q: "Complete the sentence: Two (woman) are in the boat.", options: ["womans", "women", "womes", "woman"], answer: "women" },
+                { id: 'g5', type: 'mc', hu: 'Válassza ki a helyes prepozíciót.', q: "My birthday is ___ February.", options: ["at", "on", "in", "for"], answer: "in" },
+                // 10 Új feladat
+                { id: 'g6', type: 'mc', hu: 'Nemzetiség. (Unit 1)', q: "I'm from India. I'm ___ .", options: ['India', 'Indian', 'Indian\'s', 'Inidan'], answer: 'Indian' },
+                { id: 'g7', type: 'mc', hu: 'Birtokos melléknév (Unit 3).', q: "My parents are young. ___ family is big.", options: ['They', 'Their', 'Her', 'Him'], answer: 'Their' },
+                { id: 'g8', type: 'mc', hu: '"To be" ragozás. (Unit 1)', q: "Tim is a man. Tim ___ an engineer.", options: ['is', 'are', 'am', 'be'], answer: 'is' },
+                { id: 'g9', type: 'mc', hu: 'Rövidített "to be" alak. (Unit 2)', q: "We are on holiday. ___ are happy.", options: ['We\'re', 'They\'re', 'We', 'They'], answer: 'We\'re' },
+                { id: 'g10', type: 'mc', hu: '"To be" ragozás birtokláskor. (Unit 3)', q: "This is a Japanese camera. It ___ fantastic.", options: ['are', 'is', 'am', 'be'], answer: 'is' },
+                { id: 'g11', type: 'mc', hu: 'Helyes elöljárószó (utcák). (Unit 3)', q: "What's your address? It's ___ Honol Street.", options: ['in', 'on', 'at', 'from'], answer: 'on' },
+                { id: 'g12', type: 'mc', hu: 'Helyes többesszámú alak.', q: "London and Cardiff are two British ___ .", options: ['city', 'cities', 'country', 'countries'], answer: 'cities' },
+                { id: 'g13', type: 'mc', hu: 'Tagadó "to be" alak. (Unit 2)', q: "They ___ (not be) Scottish.", options: ['isn\'t', 'aren\'t', 'am not', 'don\'t'], answer: 'aren\'t' },
+                { id: 'g14', type: 'mc', hu: '"a/an" használata.', q: "It's ___ old car.", options: ['a', 'an', 'some', 'the'], answer: 'an' },
+                { id: 'g15', type: 'mc', hu: 'Helyes prepozíció (évszak). (Unit 3)', q: "Our anniversary is ___ December.", options: ['on', 'at', 'in', 'for'], answer: 'in' },
+            ],
+            vocab: [
+                // 5 Eredeti feladat (Ellentétpárok/Asszociációk)
+                { id: 'v1', q: 'rich (gazdag)', a: 'poor', hu: 'Ellentétpár' },
+                { id: 'v2', q: 'big (nagy)', a: 'small', hu: 'Ellentétpár' },
+                { id: 'v3', q: 'good (jó)', a: 'bad', hu: 'Ellentétpár' },
+                { id: 'v4', q: 'new (új)', a: 'old', hu: 'Ellentétpár' },
+                { id: 'v5', q: 'July', a: 'August', hu: 'Következő hónap (Unit 3)' },
+                // 10 Új feladat (Ellentétpárok/Számok)
+                { id: 'v6', q: 'beautiful (szép)', a: 'ugly', hu: 'Ellentétpár (Unit 2)' },
+                { id: 'v7', q: 'happy (boldog)', a: 'sad', hu: 'Ellentétpár (Unit 2)' },
+                { id: 'v8', q: 'nice (kedves)', a: 'horrible', hu: 'Ellentétpár (Unit 1)' },
+                { id: 'v9', q: 'dark (sötét)', a: 'light', hu: 'Ellentétpár (Unit 2)' },
+                { id: 'v10', q: 'small (kicsi)', a: 'big', hu: 'Ellentétpár (Unit 3)' },
+                { id: 'v11', q: 'six + four', a: 'ten', hu: 'Számítás (Unit 1)' },
+                { id: 'v12', q: 'one + one', a: 'two', hu: 'Számítás (Unit 1)' },
+                { id: 'v13', q: 'three + three', a: 'six', hu: 'Számítás (Unit 1)' },
+                { id: 'v14', q: 'fifty + thirty', a: 'eighty', hu: 'Számítás (Unit 3)' },
+                { id: 'v15', q: 'two + five', a: 'seven', hu: 'Számítás (Unit 1)' },
+            ],
+            fill: [
+                // 6 Eredeti feladat
+                { id: 'f1', hu: 'Én Amerikai vagyok. Én ___ Amerikából.', pattern: "I am American. I ___ from America.", answer: "am" },
+                { id: 'f2', hu: 'Jane és én a tengerparton vagyunk. Mi ___ boldogok.', pattern: "Jane and I are on the beach. We ___ happy.", answer: "are" },
+                { id: 'f3', hu: 'Egy orosz hegymászó.', pattern: "A Russian ___.", answer: "explorer" },
+                { id: 'f4', hu: 'Ez a bor az én barátomnak van.', pattern: "This wine is ___ my friend.", answer: "for" },
+                { id: 'f5', hu: 'Hol van a te postaládád?', pattern: "What's ___ postcode?", answer: "your" },
+                { id: 'f6', hu: 'A vizsga ___ július.', pattern: "The exam is ___ July.", answer: "in" },
+                // 14 Új feladat
+                { id: 'f7', hu: 'Én egy tanár vagyok. (a/an)', pattern: "I'm ___ teacher.", answer: "a" },
+                { id: 'f8', hu: 'Ő (férfi) egy művész. (a/an)', pattern: "He's ___ artist.", answer: "an" },
+                { id: 'f9', hu: 'Hol van a szülővárosod? (Kérdés szó)', pattern: "___ are you from?", answer: "where" },
+                { id: 'f10', hu: 'Ő (nő) Olaszországból van.', pattern: "She is ___ Italy.", answer: "from" },
+                { id: 'f11', hu: 'Mi ___ (nem) dolgozunk ma.', pattern: "We ___ not work today.", answer: "do" },
+                { id: 'f12', hu: 'A gyerekek játszanak a buszon.', pattern: "The children ___ playing on the bus.", answer: "are" },
+                { id: 'f13', hu: '___ (mi) a telefonszámod?', pattern: "What's ___ phone number?", answer: "your" },
+                { id: 'f14', hu: '___ (ez) egy telefon?', pattern: "___ a phone?", answer: "is it" }, // A "This/That/It" mix miatt, beírom a leggyakoribb Is it-et.
+                { id: 'f15', hu: 'Ő egy ausztrál pilóta.', pattern: "He is an Australian ___ .", answer: "pilot" },
+                { id: 'f16', hu: 'Ő (nő) egy író.', pattern: "She's a ___ .", answer: "writer" },
+                { id: 'f17', hu: 'Szeretnél inni egy teát? (Kifejezés)', pattern: "Would you like ___ tea?", answer: "some" },
+                { id: 'f18', hu: 'A születésnapi kártyáért köszönöm.', pattern: "Thanks ___ the birthday card.", answer: "for" },
+                { id: 'f19', hu: 'A repülőgép ___ Londonban van.', pattern: "The plane is ___ London.", answer: "in" },
+                { id: 'f20', hu: 'John születésnapja ___ január 15.', pattern: "John's birthday is ___ January 15th.", answer: "on" },
+            ]
+        };
+
+        // --- 2. GLOBAL STATE AND UTILITIES ---
+
+        const state = {
+            answers: {
+                grammar: {},
+                vocab: {},
+                fill: {}
+            },
+            score: {
+                grammar: 0,
+                vocab: 0,
+                fill: 0
+            }
+        };
+        
+        // Simple shuffling function for options
+        const shuffleArray = array => {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        };
+
+        // --- 3. RENDERING FUNCTIONS ---
+
+        function renderMultipleChoice() {
+            const container = document.getElementById('mc-container');
+            container.innerHTML = exercises.grammar.map((q, index) => {
+                // Combine and shuffle all options, including the correct answer
+                const options = shuffleArray([...q.options]); 
+                return `
+                    <div class="p-5 bg-white rounded-xl mb-6 exercise-card">
+                        <p class="text-sm text-gray-500 mb-1 font-medium">${index + 1}. (${q.hu})</p>
+                        <p class="text-lg font-semibold text-gray-800 mb-4">${q.q}</p>
+                        <div class="flex flex-wrap gap-3" id="mc-${q.id}">
+                            ${options.map(opt => `
+                                <button
+                                    onclick="setAnswer('grammar', '${q.id}', '${opt.replace(/'/g, "\\'")}')"
+                                    class="mc-option text-sm border-2 py-2 px-5 rounded-full transition duration-150 ease-in-out hover:shadow-md"
+                                    data-qid="${q.id}"
+                                    data-value="${opt}"
+                                >
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <p id="feedback-g${q.id}" class="feedback mt-2"></p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderMatching() {
+            const container = document.getElementById('matching-container');
+            const questions = shuffleArray([...exercises.vocab]);
+            // Create target items (answers) from the question list for matching
+            const targets = shuffleArray(questions.map(q => ({ id: q.id, a: q.a })));
+            
+            container.innerHTML = `
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Left Column: Source Items (Answers) -->
+                    <div id="matching-source" class="p-6 bg-white rounded-xl shadow-lg">
+                        <h4 class="font-extrabold text-xl mb-4 match-list-header pb-2">Válaszok (Húzza át)</h4>
+                        ${targets.map(({ id, a }) => `
+                            <div class="match-item rounded-lg hover:shadow-lg"
+                                draggable="true"
+                                ondragstart="handleDragStart(event)"
+                                data-id="${id}"
+                                data-value="${a}"
+                            >
+                                ${a}
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <!-- Right Column: Target Questions -->
+                    <div id="matching-targets" class="p-6 bg-white rounded-xl shadow-lg">
+                        <h4 class="font-extrabold text-xl mb-4 match-list-header pb-2">Kérdések (Ide ejtse)</h4>
+                        ${questions.map((q, index) => `
+                            <div class="mb-5">
+                                <p class="text-sm text-gray-500 mb-1 font-medium">${index + 1}. (${q.hu})</p>
+                                <div class="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                                    <span class="font-semibold text-gray-800 w-full sm:w-1/2">${q.q}</span>
+                                    <div 
+                                        class="match-target w-full sm:w-1/2 min-h-[44px] rounded-lg text-sm transition duration-200"
+                                        ondragover="event.preventDefault()"
+                                        ondrop="handleDrop(event, '${q.id}')"
+                                        id="target-${q.id}"
+                                        data-correct-id="${q.id}"
+                                    >
+                                        Húzza ide
+                                    </div>
+                                    <p id="feedback-v${q.id}" class="feedback text-sm w-12 text-center"></p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            // Initialize event listeners for source items to track drag
+            document.querySelectorAll('.match-item').forEach(item => {
+                item.addEventListener('dragend', handleDragEnd);
+            });
+        }
+
+        function renderFillInTheBlanks() {
+            const container = document.getElementById('fill-container');
+            container.innerHTML = exercises.fill.map((q, index) => {
+                const parts = q.pattern.split('___');
+                return `
+                    <div class="p-5 bg-white rounded-xl mb-6 exercise-card">
+                        <p class="text-sm text-gray-500 mb-1 font-medium">${index + 1}. (${q.hu})</p>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-semibold text-gray-800">${parts[0]}</span>
+                            <input 
+                                type="text" 
+                                id="input-f${q.id}" 
+                                class="w-32 text-center border-2 border-gray-300 rounded-lg p-2 text-base" 
+                                oninput="setAnswer('fill', '${q.id}', this.value)" 
+                                maxlength="20"
+                            />
+                            <span class="font-semibold text-gray-800">${parts[1] || ''}</span>
+                        </div>
+                        <p id="feedback-f${q.id}" class="feedback mt-2"></p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+
+        // --- 4. INTERACTION LOGIC (SETTING ANSWERS) ---
+
+        function setAnswer(group, qid, value) {
+            state.answers[group][qid] = value.trim().toLowerCase();
+            
+            // For Multiple Choice, highlight the selected button
+            if (group === 'grammar') {
+                document.querySelectorAll(`#mc-${qid} .mc-option`).forEach(btn => {
+                    btn.classList.remove('selected', 'bg-indigo-600', 'text-white');
+                    if (btn.getAttribute('data-value') === value) {
+                        btn.classList.add('selected');
+                    }
+                });
+            }
+        }
+        
+        // --- 5. DRAG & DROP LOGIC ---
+
+        let draggedItem = null;
+
+        function handleDragStart(e) {
+            draggedItem = e.target;
+            e.dataTransfer.setData('text/plain', draggedItem.getAttribute('data-value'));
+            e.dataTransfer.effectAllowed = 'move';
+            setTimeout(() => {
+                e.target.classList.add('opacity-40');
+            }, 0);
+        }
+
+        function handleDragEnd(e) {
+            e.target.classList.remove('opacity-40');
+        }
+
+        function handleDrop(e, targetQid) {
+            e.preventDefault();
+            const data = draggedItem.getAttribute('data-value');
+            const sourceId = draggedItem.getAttribute('data-id');
+            const targetElement = document.getElementById(`target-${targetQid}`);
+
+            // Check if the target already has an item
+            if (targetElement.dataset.currentId) {
+                // Return the old item to the source list
+                const oldItem = document.querySelector(`.match-item[data-id="${targetElement.dataset.currentId}"]`);
+                if (oldItem) {
+                    oldItem.style.display = 'block';
+                    // Clear the old item's text from the target
+                    targetElement.textContent = 'Húzza ide';
+                    targetElement.dataset.currentId = '';
+                    targetElement.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-medium'); // Revert target style
+                    state.answers.vocab[targetQid] = '';
+                }
+            }
+            
+            // Place the new item
+            targetElement.textContent = data;
+            targetElement.dataset.currentId = sourceId;
+            targetElement.classList.add('bg-indigo-50', 'text-indigo-700', 'font-medium', 'text-center'); // Apply target style
+            state.answers.vocab[targetQid] = data.toLowerCase();
+            
+            // Hide the dragged item from the source list
+            draggedItem.style.display = 'none';
+        }
+
+        // --- 6. CHECKING LOGIC ---
+
+        function checkAnswers(group) {
+            let correctCount = 0;
+            const exerciseList = exercises[group];
+            
+            exerciseList.forEach(q => {
+                const userAnswer = (state.answers[group][q.id] || '').toLowerCase();
+                const correctAnswer = q.answer.toLowerCase();
+                const feedbackElement = document.getElementById(`feedback-${group.charAt(0)}${q.id}`);
+                
+                let isCorrect = false;
+
+                if (group === 'vocab') {
+                    // Vocab matching check
+                    const targetElement = document.getElementById(`target-${q.id}`);
+                    const droppedItemValue = targetElement.textContent.trim().toLowerCase();
+                    isCorrect = droppedItemValue === correctAnswer;
+                } else {
+                    // MC and Fill-in-the-blanks check (also handles "is it" type answers)
+                    isCorrect = userAnswer === correctAnswer || 
+                                (q.answer.includes('/') && q.answer.split('/').map(s => s.trim().toLowerCase()).includes(userAnswer));
+                }
+                
+                if (feedbackElement) {
+                    if (isCorrect) {
+                        feedbackElement.textContent = 'Helyes! ✅';
+                        feedbackElement.className = 'feedback mt-2 correct';
+                        correctCount++;
+                    } else {
+                        // Display the correct answer clearly
+                        const displayAnswer = q.answer.includes('/') ? q.answer.split('/')[0] : q.answer;
+                        feedbackElement.textContent = `Helytelen. A helyes válasz: ${displayAnswer} ❌`;
+                        feedbackElement.className = 'feedback mt-2 incorrect';
+                    }
+                }
+            });
+            
+            state.score[group] = correctCount;
+            updateOverallScore();
+        }
+
+        function updateOverallScore() {
+            const totalQuestions = exercises.grammar.length + exercises.vocab.length + exercises.fill.length;
+            const totalCorrect = state.score.grammar + state.score.vocab + state.score.fill;
+            const percentage = Math.round((totalCorrect / totalQuestions) * 100);
+
+            const scoreText = `${totalCorrect} / ${totalQuestions}`;
+            
+            document.getElementById('total-score').textContent = scoreText;
+            document.getElementById('total-percentage').textContent = `(${percentage}%)`;
+
+            let message = '';
+            let color = '';
+            if (percentage === 100) {
+                message = 'Kiváló munka! Mindent tudsz! 🤩';
+                color = 'text-green-600';
+            } else if (percentage >= 70) {
+                message = 'Nagyon jó! Már majdnem kész vagy! 😊';
+                color = 'text-indigo-600';
+            } else {
+                message = 'Gyakoroljunk még egy kicsit. Kitartás! 💪';
+                color = 'text-red-600';
+            }
+            document.getElementById('score-message').textContent = message;
+            document.getElementById('score-message').className = `font-extrabold text-lg ${color} mt-2 md:mt-0`;
+        }
+        
+        // --- 7. INITIALIZATION ---
+
+        function initApp() {
+            renderMultipleChoice();
+            renderMatching();
+            renderFillInTheBlanks();
+            updateOverallScore(); // Initialize score display
+        }
+
+        window.onload = initApp;
+
+    </script>
+
+
+    <!-- HEADER -->
+    <header class="text-center mb-12 p-8 bg-white rounded-2xl shadow-xl">
+        <h1 class="text-4xl font-extrabold text-indigo-700 mb-2 tracking-tight">Angol Gyakorló Teszt</h1>
+        <p class="text-gray-600 text-lg">50 Interaktív Feladat a feltöltött tananyagból</p>
+    </header>
+
+    <!-- SCORE CARD -->
+    <div class="bg-indigo-50 p-6 rounded-xl mb-12 flex flex-col md:flex-row justify-between items-center shadow-lg border-2 border-indigo-200">
+        <div class="flex items-baseline">
+            <span class="text-xl font-bold text-gray-700 mr-2">Összpontszám: </span>
+            <span id="total-score" class="text-3xl font-extrabold text-indigo-700">0 / 50</span>
+            <span id="total-percentage" class="text-xl font-bold text-indigo-500 ml-2">(0%)</span>
+        </div>
+        <p id="score-message" class="font-extrabold text-lg text-red-600 mt-2 md:mt-0">Kezd el a gyakorlást! 💪</p>
+    </div>
+
+    <!-- EXERCISE SECTION 1: GRAMMAR (Multiple Choice) -->
+    <section class="mb-14">
+        <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b-4 border-indigo-300 pb-3">1. Nyelvtan: Többszörös Választás (15 Feladat)</h2>
+        <p class="text-gray-700 mb-6 text-base">Válassza ki a helyes grammatikai formát a mondatok befejezéséhez.</p>
+        <div id="mc-container">
+            <!-- Multiple Choice exercises will be rendered here -->
+        </div>
+        <div class="text-center">
+            <button onclick="checkAnswers('grammar')" class="btn-check mt-6">Válaszok Ellenőrzése 1. Feladat</button>
+        </div>
+    </section>
+
+    <!-- EXERCISE SECTION 2: VOCABULARY (Matching/Drag & Drop) -->
+    <section class="mb-14">
+        <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b-4 border-indigo-300 pb-3">2. Szókincs: Párosítás (15 Feladat)</h2>
+        <p class="text-gray-700 mb-6 text-base">Húzza át az ellentétpárokat/asszociációkat a jobb oldali kérdésekhez.</p>
+        <div id="matching-container">
+            <!-- Matching exercises will be rendered here -->
+        </div>
+        <div class="text-center">
+            <button onclick="checkAnswers('vocab')" class="btn-check mt-6">Válaszok Ellenőrzése 2. Feladat</button>
+        </div>
+    </section>
+
+    <!-- EXERCISE SECTION 3: FUNCTIONS & GAPS (Fill-in-the-Blanks) -->
+    <section class="mb-14">
+        <h2 class="text-3xl font-bold text-indigo-700 mb-6 border-b-4 border-indigo-300 pb-3">3. Kifejezések: Kiegészítés (20 Feladat)</h2>
+        <p class="text-gray-700 mb-6 text-base">Gépelje be a hiányzó szót a magyar fordítás/magyarázat alapján.</p>
+        <div id="fill-container">
+            <!-- Fill-in-the-blanks exercises will be rendered here -->
+        </div>
+        <div class="text-center">
+            <button onclick="checkAnswers('fill')" class="btn-check mt-6">Válaszok Ellenőrzése 3. Feladat</button>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="text-center p-6 text-gray-500 border-t-2 border-indigo-100 mt-10">
+        <p>&copy; 2025 Angol nyelv gyakorlás</p>
+    </footer>
+
+</body>
+</html>
